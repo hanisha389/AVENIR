@@ -19,6 +19,8 @@ class InfrastructureData(Base):
     metro_count = Column(Integer, default=0)
     supermarket_count = Column(Integer, default=0)
     restaurant_count = Column(Integer, default=0)
+    gym_count = Column(Integer, default=0)
+    bar_count = Column(Integer, default=0)
     last_updated = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     area = relationship("Area", back_populates="infrastructure")

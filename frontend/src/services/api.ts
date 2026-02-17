@@ -48,13 +48,28 @@ export const createProfile = (data: {
   marital_status: string;
   has_parents: boolean;
   employment_status: string;
+  income_range?: string;
+  additional_info?: string;
+  has_vehicle?: boolean;
+  has_elderly?: boolean;
+  has_children?: boolean;
+  profile_picture?: string;
 }) => api.post('/profile', data);
 
 export const updateProfile = (data: {
   marital_status?: string;
   has_parents?: boolean;
   employment_status?: string;
+  income_range?: string;
+  additional_info?: string;
+  has_vehicle?: boolean;
+  has_elderly?: boolean;
+  has_children?: boolean;
+  profile_picture?: string;
 }) => api.put('/profile', data);
+
+export const changePassword = (current_password: string, new_password: string) =>
+  api.post('/profile/change-password', { current_password, new_password });
 
 // ─── Areas ───
 export const getAreas = () => api.get('/areas');
@@ -65,3 +80,13 @@ export const getAreaInfrastructure = (id: number) => api.get(`/areas/${id}/infra
 
 // ─── Scoring ───
 export const getAreaScore = (id: number) => api.get(`/areas/${id}/score`);
+export const getCustomScore = (lat: number, lon: number, radius: number) =>
+  api.get(`/areas/score/custom`, { params: { lat, lon, radius } });
+
+export const getAIRecommendation = (data: {
+  locality_name: string;
+  final_score: number;
+  category_scores: Record<string, number>;
+  infrastructure: Record<string, number>;
+  profile_context: Record<string, unknown> | null;
+}) => api.post('/areas/score/recommend', data);

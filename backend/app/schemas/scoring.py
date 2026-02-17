@@ -26,6 +26,10 @@ class ProfileContext(BaseModel):
     marital_status: str
     has_parents: bool
     employment_status: str
+    has_vehicle: bool = False
+    has_elderly: bool = False
+    has_children: bool = False
+    income_range: str | None = None
     adjustments: list[str]  # Human-readable explanations
 
 
@@ -36,6 +40,8 @@ class InfrastructureCounts(BaseModel):
     metro_stations: int
     supermarkets: int
     restaurants: int
+    gyms: int = 0
+    bars: int = 0
 
 
 class ScoreResponse(BaseModel):

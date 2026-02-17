@@ -30,7 +30,6 @@ def build_overpass_query(lat: float, lon: float, radius: int) -> str:
     - Restaurants: amenity=restaurant OR amenity=fast_food
     """
     around = f"around:{radius},{lat},{lon}"
-
     query = f"""
 [out:json][timeout:30];
 (
@@ -78,6 +77,24 @@ out count;
   way["amenity"="restaurant"]({around});
 );
 out count;
+
+(
+  // Gyms & fitness centres
+  node["leisure"="fitness_centre"]({around});
+  way["leisure"="fitness_centre"]({around});
+  node["leisure"="sports_centre"]({around});
+  way["leisure"="sports_centre"]({around});
+);
+out count;
+
+(
+  // Bars & pubs
+  node["amenity"="bar"]({around});
+  node["amenity"="pub"]({around});
+  way["amenity"="bar"]({around});
+  way["amenity"="pub"]({around});
+);
+out count;
 """
     return query.strip()
 
@@ -95,10 +112,8 @@ def parse_overpass_counts(data: dict) -> dict:
     for el in elements:
         if el.get("type") == "count":
             total = int(el.get("tags", {}).get("total", 0))
-            counts.append(total)
-
-    # We expect 6 count blocks: hospitals, schools, bus_stops, metro, supermarkets, restaurants
-    while len(counts) < 6:
+            counts.append(total)    # We expect 8 count blocks: hospitals, schools, bus_stops, metro, supermarkets, restaurants, gyms, bars
+    while len(counts) < 8:
         counts.append(0)
 
     return {
@@ -108,6 +123,8 @@ def parse_overpass_counts(data: dict) -> dict:
         "metro_count": counts[3],
         "supermarket_count": counts[4],
         "restaurant_count": counts[5],
+        "gym_count": counts[6],
+        "bar_count": counts[7],
     }
 
 
@@ -161,8 +178,7 @@ async def get_infrastructure_for_area(area: Area, db: Session, force_refresh: bo
         # If we have stale cache, return it as fallback
         if infra:
             logger.warning(f"Returning stale cache for {area.name}")
-            return infra
-        # Otherwise create a zero-count record
+            return infra        # Otherwise create a zero-count record
         counts = {
             "hospital_count": 0,
             "school_count": 0,
@@ -170,6 +186,8 @@ async def get_infrastructure_for_area(area: Area, db: Session, force_refresh: bo
             "metro_count": 0,
             "supermarket_count": 0,
             "restaurant_count": 0,
+            "gym_count": 0,
+            "bar_count": 0,
         }
 
     # Update or create infrastructure record

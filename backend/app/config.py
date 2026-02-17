@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     OVERPASS_API_URL: str = "https://overpass-api.de/api/interpreter"
     CACHE_TTL_HOURS: int = 24  # Cache infrastructure data for 24 hours
 
+    # Gemini AI
+    GEMINI_API_KEY: str = "AIzaSyB8II1Wt3lYvTPCFX0MAvWRpI4JTJYhaHc"
+
     model_config = {
         "env_file": ".env",
         "extra": "ignore",

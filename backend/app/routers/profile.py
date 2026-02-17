@@ -1,5 +1,5 @@
 """
-Profile router – CRUD operations for user lifestyle profile.
+Profile router – CRUD operations for user lifestyle profile + password change.
 """
 
 import logging
@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
 from app.models.profile import UserProfile
-from app.schemas.profile import ProfileCreate, ProfileUpdate, ProfileResponse
-from app.utils.security import get_current_user
+from app.schemas.profile import ProfileCreate, ProfileUpdate, ProfileResponse, PasswordChangeRequest
+from app.utils.security import get_current_user, verify_password, hash_password
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/profile", tags=["Profile"])
@@ -47,6 +47,12 @@ def create_profile(
         marital_status=req.marital_status,
         has_parents=req.has_parents,
         employment_status=req.employment_status,
+        income_range=req.income_range,
+        additional_info=req.additional_info,
+        has_vehicle=req.has_vehicle,
+        has_elderly=req.has_elderly,
+        has_children=req.has_children,
+        profile_picture=req.profile_picture,
     )
     db.add(profile)
 
@@ -71,15 +77,33 @@ def update_profile(
         raise HTTPException(status_code=404, detail="Profile not found. Create one first.")
 
     # Update only provided fields
-    if req.marital_status is not None:
-        profile.marital_status = req.marital_status
-    if req.has_parents is not None:
-        profile.has_parents = req.has_parents
-    if req.employment_status is not None:
-        profile.employment_status = req.employment_status
+    for field in [
+        "marital_status", "has_parents", "employment_status",
+        "income_range", "additional_info", "has_vehicle",
+        "has_elderly", "has_children", "profile_picture",
+    ]:
+        value = getattr(req, field, None)
+        if value is not None:
+            setattr(profile, field, value)
 
     db.commit()
     db.refresh(profile)
 
     logger.info(f"Profile updated for user {current_user.id}")
     return profile
+
+
+@router.post("/change-password")
+def change_password(
+    req: PasswordChangeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Change the current user's password."""
+    if not verify_password(req.current_password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+
+    current_user.password_hash = hash_password(req.new_password)
+    db.commit()
+    logger.info(f"Password changed for user {current_user.id}")
+    return {"message": "Password changed successfully"}

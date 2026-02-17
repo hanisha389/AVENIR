@@ -76,9 +76,7 @@ def generate_weights(profile: UserProfile | None) -> tuple[dict[str, float], lis
     - employment_status = working → increase transport weight (+0.08)
     - marital_status = single → increase lifestyle weight (+0.08)
     - marital_status = married → increase education weight (+0.08)
-    - employment_status = student → increase education weight (+0.05)
-
-    Weights are always normalized to sum to 1.0.
+    - employment_status = student → increase education weight (+0.05)    Weights are always normalized to sum to 1.0.
     """
     adjustments: list[str] = []
 
@@ -91,6 +89,23 @@ def generate_weights(profile: UserProfile | None) -> tuple[dict[str, float], lis
     if profile.has_parents:
         weights["healthcare"] += 0.10
         adjustments.append("Living with parents → Healthcare weight increased (+0.10)")
+
+    # Has elderly people → healthcare goes up
+    if profile.has_elderly:
+        weights["healthcare"] += 0.12
+        adjustments.append("Lives with elderly → Healthcare weight increased (+0.12)")
+
+    # Has children → education goes up
+    if profile.has_children:
+        weights["education"] += 0.10
+        adjustments.append("Has children → Education weight increased (+0.10)")
+
+    # Has vehicle → transport weight goes down
+    if profile.has_vehicle:
+        weights["transport"] -= 0.08
+        if weights["transport"] < 0.05:
+            weights["transport"] = 0.05
+        adjustments.append("Has vehicle → Transport weight decreased (-0.08)")
 
     if profile.employment_status == "working":
         weights["transport"] += 0.08
@@ -147,23 +162,26 @@ def compute_final_score(
     result = {
         "category_scores": normalized,
         "weights_used": weights,
-        "final_score": final,
-        "infrastructure": {
+        "final_score": final,        "infrastructure": {
             "hospitals": infra.hospital_count,
             "schools": infra.school_count,
             "bus_stops": infra.bus_stop_count,
             "metro_stations": infra.metro_count,
             "supermarkets": infra.supermarket_count,
             "restaurants": infra.restaurant_count,
+            "gyms": getattr(infra, "gym_count", 0),
+            "bars": getattr(infra, "bar_count", 0),
         },
-    }
-
-    # Add profile context if profile exists
+    }    # Add profile context if profile exists
     if profile:
         result["profile_context"] = {
             "marital_status": profile.marital_status,
             "has_parents": profile.has_parents,
             "employment_status": profile.employment_status,
+            "has_vehicle": getattr(profile, "has_vehicle", False),
+            "has_elderly": getattr(profile, "has_elderly", False),
+            "has_children": getattr(profile, "has_children", False),
+            "income_range": getattr(profile, "income_range", None),
             "adjustments": adjustments,
         }
     else:
